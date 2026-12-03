@@ -5,6 +5,7 @@ import com.yoxel.aurinko.mcp.config.ServerConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.net.URI;
 import java.net.URLDecoder;
@@ -51,6 +52,17 @@ public class AurinkoAuthorizeUrlBuilderTest {
         assertThat(query(url)).containsEntry("serviceType", serviceType)
                 .containsEntry("scopes", "Mail.Read Mail.Send Calendar.ReadWrite")
                 .containsEntry("prompt", "select_account");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"IMAP, Mail.Read Mail.Send", "CalDav, Calendar.Read", "Google, User.Read Mail.Read"})
+    void loginUrlUsesServiceScopes(String serviceType, String expectedScopes) {
+        var config = new AurinkoConfig("https://api.example.com", "client", "secret",
+                List.of("IMAP", "CalDav", "Google"), "User.Read Mail.Read", "Mail.Read Mail.Send", "Calendar.Read");
+
+        URI url = URI.create(builder(config).build(serviceType, "https://mcp.example.com/callback", "state"));
+
+        assertThat(query(url)).containsEntry("serviceType", serviceType).containsEntry("scopes", expectedScopes);
     }
 
     @ParameterizedTest

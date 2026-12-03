@@ -28,7 +28,7 @@ public class AurinkoAuthorizeUrlBuilderImpl implements AurinkoAuthorizeUrlBuilde
         parameters.put("responseType", "code");
         parameters.put("returnUrl", returnUrl);
         parameters.put("state", state);
-        parameters.put("scopes", config.getLoginScopes());
+        parameters.put("scopes", scopes(serviceType));
         parameters.put("prompt", "select_account");
         return url(parameters);
     }
@@ -37,8 +37,6 @@ public class AurinkoAuthorizeUrlBuilderImpl implements AurinkoAuthorizeUrlBuilde
     public String buildConnectUrl(String serviceType, String userId, String state) {
         serviceType = config.getAccountServiceTypes().stream().filter(serviceType::equalsIgnoreCase).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported connection service type"));
-        String scopes = "IMAP".equalsIgnoreCase(serviceType) ? config.getImapScopes()
-                : "CalDav".equalsIgnoreCase(serviceType) ? config.getCaldavScopes() : config.getLoginScopes();
         long timestamp = clock.instant().getEpochSecond();
         Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("clientId", config.getClientId());
@@ -50,8 +48,13 @@ public class AurinkoAuthorizeUrlBuilderImpl implements AurinkoAuthorizeUrlBuilde
         parameters.put("userSignature", signatureHelper.sign(userId, timestamp));
         parameters.put("returnUrl", serverConfig.getPublicUrl() + "/accounts/callback");
         parameters.put("state", state);
-        parameters.put("scopes", scopes);
+        parameters.put("scopes", scopes(serviceType));
         return url(parameters);
+    }
+
+    private String scopes(String serviceType) {
+        return "IMAP".equalsIgnoreCase(serviceType) ? config.getImapScopes()
+                : "CalDav".equalsIgnoreCase(serviceType) ? config.getCaldavScopes() : config.getLoginScopes();
     }
 
     private String url(Map<String, String> parameters) {
